@@ -43,7 +43,7 @@ class NotificationTemplateSeeder extends Seeder
             ],
             'order.cancelled' => [
                 'in_app' => ['Order {{ order_number }} cancelled', 'Your order {{ order_number }} was cancelled. {{ reason }}'],
-                'email' => ['Your order {{ order_number }} was cancelled', $hi."Your order {{ order_number }} has been cancelled.\n{{ reason }}\n\nIf you already paid, the refund will follow in a separate message."],
+                'email' => ['Your order {{ order_number }} was cancelled', $hi."Your order {{ order_number }} has been cancelled.\n{{ reason }}\n\nIf you already paid, the refund will follow in a separate message.".$sign],
             ],
             'order.preorder_ready' => [
                 'in_app' => ['Your pre-order is ready', 'Stock for {{ order_number }} has arrived. Please complete the payment before {{ pay_before_formatted }}.'],
@@ -55,7 +55,7 @@ class NotificationTemplateSeeder extends Seeder
             ],
             'payment.failed' => [
                 'in_app' => ['Payment failed', 'The payment for {{ order_number }} failed: {{ reason }}. Please try again.'],
-                'email' => ['Payment failed for {{ order_number }}', $hi."The payment for order {{ order_number }} did not go through.\nReason: {{ reason }}\n\nPlease try again from your account before the hold on your items expires."],
+                'email' => ['Payment failed for {{ order_number }}', $hi."The payment for order {{ order_number }} did not go through.\nReason: {{ reason }}\n\nPlease try again from your account before the hold on your items expires.".$sign],
             ],
             'return.requested' => [
                 'in_app' => ['Return {{ return_number }} requested', 'We received your return request {{ return_number }} for order {{ order_number }}.'],
@@ -69,15 +69,15 @@ class NotificationTemplateSeeder extends Seeder
             ],
             'refund.processed' => [
                 'in_app' => ['Refund of {{ amount_formatted }}', 'Your refund of {{ amount_formatted }} for {{ order_number }} was processed.'],
-                'email' => ['Your refund for {{ order_number }}', $hi."Your refund of {{ amount_formatted }} for order {{ order_number }} was processed ({{ method }}).\nReference: {{ reference }}\n\nIt can take a few days to appear on your statement."],
+                'email' => ['Your refund for {{ order_number }}', $hi."Your refund of {{ amount_formatted }} for order {{ order_number }} was processed ({{ method }}).\nReference: {{ reference }}\n\nIt can take a few days to appear on your statement.".$sign],
             ],
             'inventory.stock.low' => [
                 'in_app' => ['Low stock: {{ sku }}', '{{ sku }} has {{ available }} left at {{ warehouse }} (reorder level {{ reorder_level }}).'],
                 'email' => ['Low stock: {{ sku }}', "{{ sku }} is running low.\nAvailable: {{ available }}\nReorder level: {{ reorder_level }}\nWarehouse: {{ warehouse }}"],
             ],
             'inventory.stock.out' => [
-                'in_app' => ['Out of stock: {{ sku }}', '{{ sku }} is out of stock at {{ warehouse }}.'],
-                'email' => ['Out of stock: {{ sku }}', "{{ sku }} is out of stock.\nWarehouse: {{ warehouse }}"],
+                'in_app' => ['Out of stock: {{ sku }}', '{{ sku }} is out of stock in every active warehouse.'],
+                'email' => ['Out of stock: {{ sku }}', "{{ sku }} is out of stock in every active warehouse.\nVariant id: {{ variant_id }}"],
             ],
         ];
 

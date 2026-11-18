@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class NotificationDelivery extends Model
 {
     public const PENDING = 'pending';
+    public const SENDING = 'sending';
     public const SENT = 'sent';
     public const FAILED = 'failed';
     public const SKIPPED = 'skipped';

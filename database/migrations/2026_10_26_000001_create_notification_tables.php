@@ -8,20 +8,18 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // The record of "somebody should know this". Customers get their own rows; staff alerts are ONE row
-        // per event, shown to everybody who holds the `audience` permission (read state lives in notification_reads).
         Schema::create('notifications', function (Blueprint $t) {
             $t->id();
-            $t->string('dedupe_key', 120)->unique();             // "<event id>:<rule number>": the same event never notifies twice
-            $t->string('recipient_type', 20);                    // customer | staff
-            $t->unsignedBigInteger('recipient_id')->nullable();  // customer id; null for staff
-            $t->string('audience', 80)->nullable();              // staff: the permission that may see it
+            $t->string('dedupe_key', 120)->unique();
+            $t->string('recipient_type', 20);
+            $t->unsignedBigInteger('recipient_id')->nullable();
+            $t->string('audience', 80)->nullable();
             $t->string('event_type', 80);
-            $t->boolean('in_app')->default(true);                // false = created only to carry e-mail deliveries
+            $t->boolean('in_app')->default(true);
             $t->string('title', 255);
             $t->text('body');
-            $t->jsonb('data')->nullable();                       // order_number, return_number, event_id ... for the frontend link
-            $t->timestampTz('read_at')->nullable();              // customers only
+            $t->jsonb('data')->nullable();
+            $t->timestampTz('read_at')->nullable();
             $t->timestamps();
 
             $t->index(['recipient_type', 'recipient_id', 'read_at']);
@@ -38,18 +36,16 @@ return new class extends Migration
             $t->unique(['notification_id', 'staff_id']);
         });
 
-        // One row per message actually sent (or skipped) through a channel. The text is a snapshot taken when
-        // the event arrived, so a retry later sends exactly what was meant, even if the template changed.
         Schema::create('notification_deliveries', function (Blueprint $t) {
             $t->id();
             $t->foreignId('notification_id')->constrained('notifications')->cascadeOnDelete();
-            $t->string('channel', 20);                           // email (sms, push later)
+            $t->string('channel', 20);
             $t->string('address', 190)->nullable();
             $t->string('subject', 255)->nullable();
             $t->text('body');
-            $t->string('status', 20)->default('pending')->index();   // pending | sent | failed | skipped
+            $t->string('status', 20)->default('pending')->index();
             $t->unsignedSmallInteger('attempts')->default(0);
-            $t->text('last_error')->nullable();                  // also the reason for "skipped"
+            $t->text('last_error')->nullable();
             $t->string('provider_message_id', 190)->nullable();
             $t->timestampTz('sent_at')->nullable();
             $t->timestamps();
@@ -59,11 +55,11 @@ return new class extends Migration
 
         Schema::create('notification_templates', function (Blueprint $t) {
             $t->id();
-            $t->string('key', 100);                              // event type, e.g. order.placed
-            $t->string('channel', 20);                           // in_app | email
+            $t->string('key', 100);
+            $t->string('channel', 20);
             $t->string('locale', 10)->default('en');
-            $t->string('subject', 255)->nullable();              // e-mail subject / in-app title
-            $t->text('body');                                    // plain text with {{ placeholders }}
+            $t->string('subject', 255)->nullable();
+            $t->text('body');
             $t->boolean('is_active')->default(true);
             $t->timestamps();
 
@@ -74,14 +70,13 @@ return new class extends Migration
             $t->id();
             $t->unsignedBigInteger('customer_id');
             $t->string('channel', 20);
-            $t->string('category', 20)->default('transactional');   // transactional | marketing
+            $t->string('category', 20)->default('transactional');
             $t->boolean('enabled')->default(true);
             $t->timestamps();
 
             $t->unique(['customer_id', 'channel', 'category']);
         });
 
-        // Addresses that must never be written to (bounced, complained, unsubscribed).
         Schema::create('suppressions', function (Blueprint $t) {
             $t->id();
             $t->string('channel', 20);

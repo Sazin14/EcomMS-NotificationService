@@ -25,3 +25,6 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Machine-specific MCP config (absolute local paths)
+/.junie/mcp/mcp.json

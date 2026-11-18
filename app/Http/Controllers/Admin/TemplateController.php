@@ -8,10 +8,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** Staff edit the wording of messages. Plain text with {{ placeholders }}; nothing is executed. */
 class TemplateController extends Controller
 {
-    // GET /api/admin/notification-templates?key=order.placed
     public function index(Request $request): JsonResponse
     {
         $query = NotificationTemplate::query()->orderBy('key')->orderBy('channel')->orderBy('locale');
@@ -23,7 +21,6 @@ class TemplateController extends Controller
         return response()->json(['data' => $query->get()]);
     }
 
-    // POST /api/admin/notification-templates
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -43,7 +40,6 @@ class TemplateController extends Controller
         return response()->json(['data' => NotificationTemplate::create($data)], 201);
     }
 
-    // PUT /api/admin/notification-templates/{id}
     public function update(Request $request, int $id): JsonResponse
     {
         $template = NotificationTemplate::findOrFail($id);

@@ -12,12 +12,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
-/**
- * event -> rules (config/notifications.php) -> notification rows + delivery rows -> e-mail jobs.
- * Called by the RabbitMQ consumer inside ONE database transaction together with the "event already processed" marker,
- * so a crash halfway leaves nothing behind and the event is simply retried. E-mail jobs are queued only after that
- * transaction commits.
- */
 class NotificationRouter
 {
     public function __construct(private TemplateRenderer $templates) {}
@@ -25,10 +19,10 @@ class NotificationRouter
     public function route(array $envelope): void
     {
         $type = (string) ($envelope['type'] ?? '');
-        $rules = config("notifications.rules.{$type}", []);
+        $rules = config('notifications.rules', [])[$type] ?? [];
 
         if ($rules === []) {
-            return;   // an event type we do not notify about (or a newer producer): ignore
+            return;
         }
 
         $data = (array) ($envelope['data'] ?? []);
@@ -38,7 +32,7 @@ class NotificationRouter
             $dedupeKey = "{$envelope['id']}:{$index}";
 
             if (Notification::where('dedupe_key', $dedupeKey)->exists()) {
-                continue;   // this rule already handled this event
+                continue;
             }
 
             $this->apply($envelope, $type, $rule, $dedupeKey, $data, $vars);
@@ -61,7 +55,6 @@ class NotificationRouter
         $channels = $rule['channels'];
         $inApp = in_array('in_app', $channels, true);
 
-        // The notification row: in-app text if the rule has in_app, otherwise the e-mail subject.
         $text = $this->templates->build($key, $inApp ? 'in_app' : 'email', $locale, $vars);
 
         if (! $text) {
@@ -107,7 +100,7 @@ class NotificationRouter
             $skip = $this->skipReason('email', $address, $customerId, (bool) ($rule['critical'] ?? false));
 
             if ($skip === 'no_address' && ! $toCustomer) {
-                continue;   // staff alert with no e-mail list configured: in-app only, nothing to record
+                continue;
             }
 
             $delivery = $notification->deliveries()->create([
@@ -125,7 +118,6 @@ class NotificationRouter
         }
     }
 
-    /** Why a message must not be sent (null = send it). */
     private function skipReason(string $channel, ?string $address, ?int $customerId, bool $critical): ?string
     {
         if (! $address) {
@@ -150,7 +142,6 @@ class NotificationRouter
         return null;
     }
 
-    /** Everything a template may use: the event data itself plus a few ready-made texts. */
     private function variables(string $type, array $data): array
     {
         $tz = (string) config('notifications.timezone', 'UTC');

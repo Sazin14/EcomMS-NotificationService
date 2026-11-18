@@ -5,12 +5,6 @@ namespace App\Services;
 use App\Models\NotificationTemplate;
 use Illuminate\Support\Arr;
 
-/**
- * Plain-text templates with {{ placeholders }}, stored in the notification_templates table so staff can edit them.
- * There is deliberately no Blade / code execution in a stored template: a placeholder is only ever replaced by text.
- *   {{ order_number }}   {{ customer.name }}   {{ items_text }}
- * An unknown placeholder becomes an empty string.
- */
 class TemplateRenderer
 {
     public function render(string $template, array $vars): string
@@ -22,9 +16,7 @@ class TemplateRenderer
         }, $template);
     }
 
-    /**
-     * @return array{subject:string, body:string}|null  null when no active template exists (not even in English)
-     */
+    /** @return array{subject:string, body:string}|null */
     public function build(string $key, string $channel, string $locale, array $vars): ?array
     {
         $template = NotificationTemplate::query()
@@ -32,7 +24,7 @@ class TemplateRenderer
             ->where('channel', $channel)
             ->where('is_active', true)
             ->whereIn('locale', array_unique([$locale, 'en']))
-            ->orderByRaw("case when locale = ? then 0 else 1 end", [$locale])   // the customer's language first, English as fallback
+            ->orderByRaw("case when locale = ? then 0 else 1 end", [$locale])
             ->first();
 
         if (! $template) {

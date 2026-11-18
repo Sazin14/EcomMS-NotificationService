@@ -9,10 +9,6 @@ use App\Models\NotificationRead;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/**
- * Staff bell icon. A staff alert is ONE row shown to everybody holding the permission in `audience`
- * (e.g. inventory.view); "read" is tracked per staff member in notification_reads.
- */
 class StaffNotificationController extends Controller
 {
     use ReadsIdentity;
@@ -36,7 +32,6 @@ class StaffNotificationController extends Controller
         });
     }
 
-    // GET /api/admin/notifications?unread=1
     public function index(Request $request): JsonResponse
     {
         $staffId = $this->staffId($request);
@@ -56,13 +51,11 @@ class StaffNotificationController extends Controller
         return response()->json($page);
     }
 
-    // GET /api/admin/notifications/unread-count
     public function unreadCount(Request $request): JsonResponse
     {
         return response()->json(['unread' => $this->unreadOf($request)->count()]);
     }
 
-    // POST /api/admin/notifications/{id}/read
     public function markRead(Request $request, int $id): JsonResponse
     {
         $notification = $this->visible($request)->findOrFail($id);
@@ -75,7 +68,6 @@ class StaffNotificationController extends Controller
         return response()->json(['message' => 'Marked as read.']);
     }
 
-    // POST /api/admin/notifications/read-all
     public function readAll(Request $request): JsonResponse
     {
         $staffId = $this->staffId($request);

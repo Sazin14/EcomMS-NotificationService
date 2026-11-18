@@ -14,8 +14,12 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * Sends ONE e-mail delivery. Run the worker with:  php artisan queue:work --queue=notifications
- * Safe to run twice: a delivery that is not "pending" is left alone.
+ * Sends ONE e-mail delivery. The worker runs:  php artisan queue:work --queue=notifications
+ * (started by Supervisor in the Docker image, see docker/supervisord.conf).
+ *
+ * Safe to run twice: the delivery is CLAIMED atomically (pending -> sending) before anything is sent, so a retry
+ * from the admin screen, a re-dispatch by notifications:requeue-stuck and the queue's own retry can never send the
+ * same e-mail twice at the same time.
  */
 class SendEmailDelivery implements ShouldQueue
 {
@@ -36,11 +40,15 @@ class SendEmailDelivery implements ShouldQueue
 
     public function handle(): void
     {
-        $delivery = NotificationDelivery::find($this->deliveryId);
+        $claimed = NotificationDelivery::whereKey($this->deliveryId)
+            ->where('status', NotificationDelivery::PENDING)
+            ->update(['status' => NotificationDelivery::SENDING, 'updated_at' => now()]);
 
-        if (! $delivery || $delivery->status !== NotificationDelivery::PENDING) {
-            return;
+        if ($claimed !== 1) {
+            return;   // already sent / being sent / skipped / failed, or deleted
         }
+
+        $delivery = NotificationDelivery::findOrFail($this->deliveryId);
 
         if (Suppression::where('channel', 'email')->where('address', $delivery->address)->exists()) {
             $delivery->update(['status' => NotificationDelivery::SKIPPED, 'last_error' => 'suppressed']);
@@ -50,7 +58,14 @@ class SendEmailDelivery implements ShouldQueue
 
         $delivery->increment('attempts');
 
-        Mail::to($delivery->address)->send(new NotificationMail((string) $delivery->subject, $delivery->body));
+        try {
+            Mail::to($delivery->address)->send(new NotificationMail((string) $delivery->subject, $delivery->body));
+        } catch (Throwable $e) {
+            // back to pending so the next attempt (backoff) can claim it again
+            $delivery->update(['status' => NotificationDelivery::PENDING, 'last_error' => mb_substr($e->getMessage(), 0, 500)]);
+
+            throw $e;
+        }
 
         $delivery->update(['status' => NotificationDelivery::SENT, 'sent_at' => now(), 'last_error' => null]);
     }
@@ -58,9 +73,11 @@ class SendEmailDelivery implements ShouldQueue
     /** Called after the last attempt failed. */
     public function failed(Throwable $e): void
     {
-        NotificationDelivery::whereKey($this->deliveryId)->update([
-            'status' => NotificationDelivery::FAILED,
-            'last_error' => mb_substr($e->getMessage(), 0, 500),
-        ]);
+        NotificationDelivery::whereKey($this->deliveryId)
+            ->whereIn('status', [NotificationDelivery::PENDING, NotificationDelivery::SENDING])
+            ->update([
+                'status' => NotificationDelivery::FAILED,
+                'last_error' => mb_substr($e->getMessage(), 0, 500),
+            ]);
     }
 }

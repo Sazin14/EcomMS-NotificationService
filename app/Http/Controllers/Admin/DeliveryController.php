@@ -8,10 +8,8 @@ use App\Models\NotificationDelivery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** "Did the customer get the e-mail?" and "send the failed ones again". */
 class DeliveryController extends Controller
 {
-    // GET /api/admin/notification-deliveries?status=failed&order_number=ORD-...
     public function index(Request $request): JsonResponse
     {
         $query = NotificationDelivery::query()->with('notification:id,event_type,recipient_type,recipient_id,data')->orderByDesc('id');
@@ -27,7 +25,6 @@ class DeliveryController extends Controller
         return response()->json($query->paginate(min((int) $request->query('per_page', 20), 100)));
     }
 
-    // POST /api/admin/notification-deliveries/{id}/retry   (only failed ones)
     public function retry(int $id): JsonResponse
     {
         $delivery = NotificationDelivery::findOrFail($id);

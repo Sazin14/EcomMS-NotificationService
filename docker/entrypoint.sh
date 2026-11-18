@@ -29,21 +29,33 @@ php artisan package:discover --ansi
 
 case "${1:-api}" in
     worker)
-        SOURCE="${NOTIFICATION_SOURCE:-order}"
+        # One RabbitMQ consumer. NOTIFICATION_QUEUE=notification.order | notification.inventory
+        # (the old NOTIFICATION_SOURCE=order | inventory is still understood).
+        QUEUE="${NOTIFICATION_QUEUE:-}"
 
-        case "$SOURCE" in
-            inventory|order|auth) ;;
-            *)
-                echo "Invalid NOTIFICATION_SOURCE: $SOURCE" >&2
-                echo "Expected inventory, order, or auth." >&2
-                exit 2
-                ;;
-        esac
+        if [ -z "$QUEUE" ]; then
+            case "${NOTIFICATION_SOURCE:-order}" in
+                order) QUEUE="notification.order" ;;
+                inventory) QUEUE="notification.inventory" ;;
+                *)
+                    echo "Invalid NOTIFICATION_SOURCE: ${NOTIFICATION_SOURCE}. Use order or inventory, or set NOTIFICATION_QUEUE." >&2
+                    exit 2
+                    ;;
+            esac
+        fi
 
-        exec su -s /bin/sh www-data -c \
-            "exec php artisan notification:consume $SOURCE"
+        exec su -s /bin/sh www-data -c "exec php artisan rabbitmq:consume $QUEUE"
+        ;;
+    queue)
+        # The e-mail sender (Laravel queue worker).
+        exec su -s /bin/sh www-data -c "exec php artisan queue:work --queue=notifications --sleep=3 --tries=4 --max-time=3600"
+        ;;
+    scheduler)
+        exec su -s /bin/sh www-data -c "exec php artisan schedule:work"
         ;;
     api)
+        # php-fpm + nginx + every worker above (docker/supervisord.conf)
+        export RUN_WORKERS="${RUN_WORKERS:-true}"   # false = API only (php-fpm + nginx), see docker/supervisord.conf
         exec supervisord -c /etc/supervisord.conf
         ;;
     *)

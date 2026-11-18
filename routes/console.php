@@ -8,5 +8,9 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// php artisan schedule:work   (development)   or the cron line "* * * * * php artisan schedule:run" (production)
 Schedule::command('notifications:prune')->daily();
+Schedule::command('notifications:requeue-stuck')->everyTenMinutes()->withoutOverlapping();
+
+foreach (array_keys((array) config('rabbitmq.consumers', [])) as $queue) {
+    Schedule::command('rabbitmq:dlq', ['status', $queue])->everyFiveMinutes();
+}
